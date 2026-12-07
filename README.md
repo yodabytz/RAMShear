@@ -1,5 +1,4 @@
 # RAMShear
-
 **Trim the excess. Free your memory.**
 
 A local, native SwiftUI menu bar utility for macOS 12 Monterey and newer. No Dock icon, dependencies, accounts, telemetry, or network calls.
