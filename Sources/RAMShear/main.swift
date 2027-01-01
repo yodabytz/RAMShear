@@ -60,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             // button, or Escape.
             self?.popover.behavior = busy ? .applicationDefined : .transient
             self?.grazers.refresh()
+            self?.updateStatus(self?.monitor.snapshot)
         }.store(in: &subscriptions)
         monitor.$snapshot.sink { [weak self] snapshot in self?.updateStatus(snapshot) }.store(in: &subscriptions)
         preferences.objectWillChange.sink { [weak self] in
@@ -71,10 +72,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         applyAppearance()
     }
     private func updateStatus(_ snapshot: MemorySnapshot?) {
+        let cleaning = cleaner?.busy == true
+        if cleaning {
+            let working = NSImage(systemSymbolName: "arrow.2.circlepath", accessibilityDescription: "Cleaning memory")
+            working?.isTemplate = true
+            statusItem?.button?.image = working
+        } else {
+            statusItem?.button?.image = Branding.menuBarIcon()
+        }
         statusItem?.button?.title = preferences.showAvailable ? " \(snapshot.map { MemoryFormat.bytes($0.available) } ?? "—")" : ""
         statusItem?.button?.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
-        statusItem?.button?.toolTip = snapshot.map { "RAMShear · \(MemoryFormat.bytes($0.available)) available · \(monitor.pressureKnown ? $0.pressure.title : "Unknown") pressure" } ?? "RAMShear"
-        statusItem?.button?.setAccessibilityLabel(snapshot.map { "RAMShear, \(MemoryFormat.bytes($0.available)) available memory" } ?? "RAMShear memory monitor")
+        let memory = snapshot.map { "\(MemoryFormat.bytes($0.available)) available · \(monitor.pressureKnown ? $0.pressure.title : "Unknown") pressure" } ?? "memory status unavailable"
+        statusItem?.button?.toolTip = cleaning ? "RAMShear · Cleaning memory… · \(memory)" : "RAMShear · \(memory)"
+        statusItem?.button?.setAccessibilityLabel(cleaning ? "RAMShear is cleaning memory" : snapshot.map { "RAMShear, \(MemoryFormat.bytes($0.available)) available memory" } ?? "RAMShear memory monitor")
     }
     private func applyAppearance() {
         let appearance: NSAppearance?
