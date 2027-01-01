@@ -105,16 +105,18 @@ final class AutomaticCleaningTests: XCTestCase {
         XCTAssertEqual(controller.automaticDecision, .disabled)
         XCTAssertTrue(controller.automaticStatus(at: clock.date).contains("test cleaning failure"))
     }
-    func testDirectAutomaticEntryCannotBypassPressureGate() {
+    func testDirectAutomaticEntryUsesThresholdGate() {
         let (name, defaults) = settings()
         defer { defaults.removePersistentDomain(forName: name) }
         let monitor = MemoryMonitor(startSampling: false)
         monitor.receive(sample(Date(), available: 10, pressure: .normal), pressureKnown: true)
+        var calls = 0
         let controller = CleaningController(preferences: Preferences(defaults: defaults), monitor: monitor,
-            manualOperation: { _ in XCTFail("Normal pressure cannot clean automatically") })
+            manualOperation: { _ in calls += 1 })
         controller.clean(automatic: true)
-        XCTAssertFalse(controller.busy)
-        XCTAssertNil(controller.lastAttempt)
+        XCTAssertEqual(calls, 1)
+        XCTAssertTrue(controller.busy)
+        XCTAssertNotNil(controller.lastAttempt)
     }
     func testStaleSampleCannotStartAutomaticCleaning() {
         let (name, defaults) = settings()
