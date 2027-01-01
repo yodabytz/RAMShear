@@ -38,17 +38,17 @@ public struct CleaningPolicy {
     public private(set) var trigger: CleaningTrigger
     public init(minimumPressure: MemoryPressure = .warning, availableThreshold: Double = 0.15,
                 interval: TimeInterval = 60, cooldown: TimeInterval = 600,
-                trigger: CleaningTrigger = .pressureAndAvailable) {
+                trigger: CleaningTrigger = .availableOnly) {
         self.minimumPressure = max(.warning, minimumPressure)
         self.availableThreshold = min(0.5, max(0.02, availableThreshold))
         self.interval = max(30, interval)
         self.cooldown = max(120, cooldown)
-        // Legacy threshold-only preferences cannot bypass the pressure safety gate.
-        self.trigger = .pressureAndAvailable
+        self.trigger = trigger
     }
     public func qualifies(_ snapshot: MemorySnapshot, pressureKnown: Bool = true) -> Bool {
-        snapshot.total > 0 && snapshot.availableFraction <= availableThreshold &&
-            (pressureKnown && snapshot.pressure >= minimumPressure)
+        guard snapshot.total > 0, snapshot.availableFraction <= availableThreshold else { return false }
+        guard trigger == .pressureAndAvailable else { return true }
+        return pressureKnown && snapshot.pressure >= minimumPressure
     }
     public func decision(snapshot: MemorySnapshot, now: Date, conditionSince: Date?, lastAttempt: Date?,
                          busy: Bool, enabled: Bool = true, sessionStart: Date? = nil,
@@ -57,8 +57,10 @@ public struct CleaningPolicy {
         guard !busy else { return .busy }
         guard snapshot.total > 0 else { return .unavailable }
         guard snapshot.availableFraction <= availableThreshold else { return .aboveThreshold }
-        guard pressureKnown else { return .pressureUnknown }
-        guard snapshot.pressure >= minimumPressure else { return .waitingForPressure }
+        if trigger == .pressureAndAvailable {
+            guard pressureKnown else { return .pressureUnknown }
+            guard snapshot.pressure >= minimumPressure else { return .waitingForPressure }
+        }
         if let start = sessionStart, now < start.addingTimeInterval(Self.stabilityPeriod) {
             return .startup(until: start.addingTimeInterval(Self.stabilityPeriod))
         }

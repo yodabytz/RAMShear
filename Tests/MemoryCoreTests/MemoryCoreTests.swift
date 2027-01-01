@@ -30,12 +30,12 @@ final class MemoryCoreTests: XCTestCase {
         XCTAssertEqual(value.cached, 20)
         XCTAssertNil(value.swap)
     }
-    func testPressureOptionRequiresElevatedPressure() {
+    func testExplicitPressureOptionRequiresElevatedPressure() {
         let now = Date()
         XCTAssertFalse(CleaningPolicy(trigger: .pressureAndAvailable).shouldClean(snapshot: sample(pressure: .normal), now: now,
                          conditionSince: now.addingTimeInterval(-60), lastAttempt: nil, busy: false))
     }
-    func testRequiresSustainedPressureAndLowAvailability() {
+    func testRequiresSustainedLowAvailability() {
         let policy = CleaningPolicy()
         let now = Date()
         XCTAssertFalse(policy.shouldClean(snapshot: sample(), now: now, conditionSince: nil, lastAttempt: nil, busy: false))

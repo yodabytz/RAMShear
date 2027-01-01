@@ -20,14 +20,14 @@ final class NativeMemoryCleanerTests: XCTestCase {
         XCTAssertEqual(mach_vm_purgable_control(mach_task_self_, address, VM_PURGABLE_SET_STATE, &returnedState), KERN_SUCCESS)
         XCTAssertEqual(returnedState & VM_PURGABLE_STATE_MASK, VM_PURGABLE_EMPTY)
     }
-    func testLegacyThresholdOnlyTriggerStillRequiresElevatedPressure() {
+    func testThresholdOnlyTriggerDoesNotRequireElevatedPressure() {
         let now = Date()
         let sample = MemorySnapshot(total: 100, free: 5, speculative: 0,
                                     fileBacked: 5, purgeable: 0, compressed: 10,
                                     swap: 0, pressure: .normal)
         XCTAssertLessThan(sample.availableFraction, 0.15)
         let freeOnly = CleaningPolicy(trigger: .availableOnly)
-        XCTAssertFalse(freeOnly.shouldClean(snapshot: sample, now: now,
+        XCTAssertTrue(freeOnly.shouldClean(snapshot: sample, now: now,
             conditionSince: now.addingTimeInterval(-31), lastAttempt: nil, busy: false))
         XCTAssertFalse(CleaningPolicy(trigger: .pressureAndAvailable).shouldClean(snapshot: sample, now: now,
             conditionSince: now.addingTimeInterval(-31), lastAttempt: nil, busy: false))

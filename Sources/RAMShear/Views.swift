@@ -395,11 +395,8 @@ struct SettingsView: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(cleaner.automaticStatus()).font(.caption).foregroundColor(.secondary)
-                Text("The threshold uses available RAM shown in the menu bar. Elevated or critical pressure is also required for 30 seconds. Errors pause automation.")
+                Text("Cleaning starts after available RAM stays below this threshold for 30 seconds. macOS safety limits still apply during cleaning. Errors pause automation.")
                     .font(.caption).foregroundColor(.secondary)
-            }
-            Picker("Memory pressure", selection: $preferences.criticalOnly) {
-                Text("Elevated or critical").tag(false); Text("Critical only").tag(true)
             }
             VStack(alignment: .leading) {
                 Text("Available memory below \(Int(preferences.thresholdPercent))%")

@@ -15,11 +15,11 @@ final class AutomaticCleaningPolicyTests: XCTestCase {
         XCTAssertEqual(policy.decision(snapshot: sample(available: 31), now: now,
             conditionSince: now.addingTimeInterval(-30), lastAttempt: nil, busy: false), .aboveThreshold)
     }
-    func testLegacyThresholdOnlyCannotBypassPressureOrUnknownPressure() {
+    func testThresholdOnlyQualifiesWithoutPressure() {
         let policy = CleaningPolicy(availableThreshold: 0.30, trigger: .availableOnly)
-        XCTAssertFalse(policy.qualifies(sample(available: 20, pressure: .normal)))
-        XCTAssertFalse(policy.qualifies(sample(available: 20), pressureKnown: false))
-        XCTAssertEqual(policy.trigger, .pressureAndAvailable)
+        XCTAssertTrue(policy.qualifies(sample(available: 20, pressure: .normal)))
+        XCTAssertTrue(policy.qualifies(sample(available: 20), pressureKnown: false))
+        XCTAssertEqual(policy.trigger, .availableOnly)
     }
     func testCounterIsAvailableMemoryNotImmediatelyFreePages() {
         let policy = CleaningPolicy(availableThreshold: 0.30)

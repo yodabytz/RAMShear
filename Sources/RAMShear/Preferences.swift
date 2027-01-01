@@ -41,8 +41,9 @@ final class Preferences: ObservableObject {
         // Privileged access is now managed explicitly through Service Management.
         defaults.removeObject(forKey: "includeSystemCachePurge")
         cleaningMode = defaults.string(forKey: "cleaningMode") == "systemCaches" ? .extreme : CleaningMode(rawValue: defaults.string(forKey: "cleaningMode") ?? "") ?? .standard
-        // All versions now require confirmed elevated pressure for automation.
-        cleaningTrigger = .pressureAndAvailable
+        // Automatic cleaning is threshold-driven by default. Pressure-gated
+        // behavior remains available to the policy layer when explicitly used.
+        cleaningTrigger = .availableOnly
         defaults.set(cleaningTrigger.rawValue, forKey: "cleaningTrigger")
 
     }

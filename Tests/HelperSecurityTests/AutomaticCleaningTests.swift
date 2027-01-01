@@ -22,13 +22,13 @@ final class AutomaticCleaningTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: name) }
         let preferences = Preferences(defaults: defaults)
         XCTAssertTrue(preferences.automatic)
-        XCTAssertEqual(preferences.cleaningTrigger, .pressureAndAvailable)
+        XCTAssertEqual(preferences.cleaningTrigger, .availableOnly)
         XCTAssertEqual(preferences.thresholdPercent, 30)
         XCTAssertEqual(preferences.cleaningMode, .extreme)
         XCTAssertEqual(preferences.intervalMinutes, 10)
         XCTAssertEqual(preferences.cooldownMinutes, 10)
-        preferences.cleaningTrigger = .pressureAndAvailable
-        XCTAssertEqual(Preferences(defaults: defaults).cleaningTrigger, .pressureAndAvailable)
+        preferences.cleaningTrigger = .availableOnly
+        XCTAssertEqual(Preferences(defaults: defaults).cleaningTrigger, .availableOnly)
     }
     func testHighPressureSamplesTriggerConfiguredExtremeWithoutPopover() {
         let (name, defaults) = settings()
@@ -54,7 +54,7 @@ final class AutomaticCleaningTests: XCTestCase {
         XCTAssertEqual(nativeCalls, 1)
         XCTAssertEqual(controller.automaticDecision, .busy)
     }
-    func testNormalAndUnknownPressureNeverStartAutomaticCleaning() {
+    func testNormalAndUnknownPressureDoNotBlockThresholdCleaning() {
         let (name, defaults) = settings()
         defer { defaults.removePersistentDomain(forName: name) }
         let clock = Clock(), start = clock.date
@@ -65,18 +65,6 @@ final class AutomaticCleaningTests: XCTestCase {
         for seconds in stride(from: 0, through: 60, by: 5) {
             clock.date = start.addingTimeInterval(Double(seconds))
             monitor.receive(sample(clock.date, available: 10, pressure: .normal), pressureKnown: true)
-        }
-        XCTAssertEqual(calls, 0)
-        XCTAssertEqual(controller.automaticDecision, .waitingForPressure)
-        for seconds in stride(from: 65, through: 100, by: 5) {
-            clock.date = start.addingTimeInterval(Double(seconds))
-            monitor.receive(sample(clock.date, available: 10), pressureKnown: false)
-        }
-        XCTAssertEqual(calls, 0)
-        XCTAssertEqual(controller.automaticDecision, .pressureUnknown)
-        for seconds in stride(from: 105, through: 135, by: 5) {
-            clock.date = start.addingTimeInterval(Double(seconds))
-            monitor.receive(sample(clock.date, available: 10), pressureKnown: true)
         }
         XCTAssertEqual(calls, 1)
         XCTAssertTrue(controller.busy)
